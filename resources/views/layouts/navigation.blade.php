@@ -1,0 +1,182 @@
+<nav class="bg-gray-900 border-b border-gray-700">
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+<div class="flex justify-between items-center h-16">
+
+{{-- LOGO --}}
+<div class="flex items-center">
+
+<a href="{{ route('dashboard') }}" class="text-white font-bold text-lg">
+TMS
+</a>
+
+{{-- MENU DESKTOP --}}
+<div class="hidden md:flex space-x-6 ml-10">
+
+@if(auth()->user()->isAdmin())
+
+<a href="{{ route('dashboard') }}"
+class="text-gray-300 hover:text-white">
+Dashboard
+</a>
+
+<a href="{{ route('commesse.index') }}"
+class="text-gray-300 hover:text-white">
+Commesse
+</a>
+
+<a href="{{ route('produzioni.index') }}"
+class="text-gray-300 hover:text-white">
+Produzione
+</a>
+
+<a href="{{ route('admin.users.index') }}"
+class="text-gray-300 hover:text-white">
+Utenti
+</a>
+
+@endif
+
+</div>
+
+</div>
+
+
+{{-- UTENTE --}}
+<div class="hidden md:flex items-center space-x-4">
+
+<span class="text-gray-300 text-sm">
+{{ Auth::user()->name }}
+</span>
+
+<form method="POST" action="{{ route('logout') }}">
+@csrf
+
+<button
+onclick="event.preventDefault(); this.closest('form').submit();"
+class="text-red-400 hover:text-red-300 text-sm">
+
+Logout
+
+</button>
+
+</form>
+
+</div>
+
+
+{{-- HAMBURGER --}}
+<button
+id="menuButton"
+class="md:hidden text-gray-300 hover:text-white focus:outline-none">
+
+<svg id="iconOpen"
+class="h-6 w-6"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+
+<path stroke-linecap="round"
+stroke-linejoin="round"
+stroke-width="2"
+d="M4 6h16M4 12h16M4 18h16"/>
+
+</svg>
+
+<svg id="iconClose"
+class="h-6 w-6 hidden"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+
+<path stroke-linecap="round"
+stroke-linejoin="round"
+stroke-width="2"
+d="M6 18L18 6M6 6l12 12"/>
+
+</svg>
+
+</button>
+
+</div>
+
+</div>
+
+
+{{-- MENU MOBILE --}}
+<div id="mobileMenu"
+class="hidden md:hidden bg-gray-800 border-t border-gray-700">
+
+<div class="px-4 py-4 space-y-3">
+
+@if(auth()->user()->isAdmin())
+
+<a href="{{ route('dashboard') }}"
+class="block text-gray-300 hover:text-white">
+Dashboard
+</a>
+
+<a href="{{ route('commesse.index') }}"
+class="block text-gray-300 hover:text-white">
+Commesse
+</a>
+
+<a href="{{ route('produzioni.index') }}"
+class="block text-gray-300 hover:text-white">
+Produzione
+</a>
+
+<a href="{{ route('admin.users.index') }}"
+class="block text-gray-300 hover:text-white">
+Utenti
+</a>
+
+@endif
+
+<div class="border-t border-gray-700 pt-3">
+
+<span class="block text-gray-400 text-sm mb-2">
+{{ Auth::user()->name }}
+</span>
+
+<form method="POST" action="{{ route('logout') }}">
+@csrf
+
+<button
+onclick="event.preventDefault(); this.closest('form').submit();"
+class="text-red-400 hover:text-red-300 text-sm">
+
+Logout
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+const btn = document.getElementById("menuButton")
+const menu = document.getElementById("mobileMenu")
+
+const openIcon = document.getElementById("iconOpen")
+const closeIcon = document.getElementById("iconClose")
+
+btn.addEventListener("click", () => {
+
+menu.classList.toggle("hidden")
+
+openIcon.classList.toggle("hidden")
+closeIcon.classList.toggle("hidden")
+
+})
+
+</script>
+
+</nav>
