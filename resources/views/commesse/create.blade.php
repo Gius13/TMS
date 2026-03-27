@@ -119,7 +119,7 @@ Nuovo tipo di lavorazione
 
 <input type="text"
 id="nuovo_tipo_nome"
-placeholder="es: saldatura"
+placeholder="nome tipo"
 class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-white px-4 py-2">
 
 <button type="button"

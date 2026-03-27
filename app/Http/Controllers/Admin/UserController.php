@@ -6,35 +6,43 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-
     public function index()
     {
         $users = User::all();
         return view('admin.users.index', compact('users'));
     }
 
-
     public function create()
     {
         return view('admin.users.create');
     }
 
-
     public function store(Request $request)
     {
+        // Definiamo i ruoli permessi in base a chi sta scrivendo
+        $ruoliPermessi = ['ufficio', 'operaio'];
+
+        // Se è un admin, può creare anche altri admin
+        if (auth()->user()->isAdmin()) {
+            $ruoliPermessi[] = 'admin';
+        }
+
         $request->validate([
-            'name' => 'required|unique:users,name',
-            'password' => 'required|min:4',
-            'ruolo' => 'required|in:admin,operaio'
+            'name'      => 'required|unique:users,name',
+            'password'  => 'required|min:4',
+            'ruolo'     => ['required', Rule::in($ruoliPermessi)],
+            'matricola' => 'nullable|string|unique:users,matricola'
         ]);
 
         User::create([
-            'name' => $request->name,
-            'password' => Hash::make($request->password),
-            'ruolo' => $request->ruolo,
+            'name'      => $request->name,
+            'password'  => Hash::make($request->password),
+            'ruolo'     => $request->ruolo,
+            'matricola' => $request->matricola,
         ]);
 
         return redirect()
@@ -42,21 +50,29 @@ class UserController extends Controller
             ->with('success', 'Utente creato correttamente');
     }
 
+    /* | NOTA: I metodi Edit, Update e Destroy sono protetti dal middleware 'role:admin'
+    | nel file web.php, quindi l'utente Ufficio riceverà un errore 403 se prova ad accedervi.
+    */
 
     public function edit(User $user)
     {
         return view('admin.users.edit', compact('user'));
     }
 
-
     public function update(Request $request, User $user)
     {
         $request->validate([
-            'ruolo' => 'required|in:admin,operaio'
+            'ruolo'     => 'required|in:admin,ufficio,operaio',
+            'matricola' => [
+                'nullable',
+                'string',
+                Rule::unique('users', 'matricola')->ignore($user->id)
+            ]
         ]);
 
         $user->update([
-            'ruolo' => $request->ruolo,
+            'ruolo'     => $request->ruolo,
+            'matricola' => $request->matricola,
         ]);
 
         return redirect()
@@ -64,31 +80,21 @@ class UserController extends Controller
             ->with('success', 'Utente aggiornato correttamente');
     }
 
-
     public function destroy(User $user)
     {
-        // BLOCCO 1: impedisce di eliminare se stessi
         if ($user->id === auth()->id()) {
-
             return redirect()
                 ->route('admin.users.index')
                 ->with('success', 'Non puoi eliminare il tuo account.');
-
         }
 
-        // BLOCCO 2: impedisce eliminazione ultimo admin
         if ($user->ruolo === 'admin') {
-
             $adminCount = User::where('ruolo', 'admin')->count();
-
             if ($adminCount <= 1) {
-
                 return redirect()
                     ->route('admin.users.index')
                     ->with('success', 'Impossibile eliminare l’ultimo admin.');
-
             }
-
         }
 
         $user->delete();
@@ -98,11 +104,9 @@ class UserController extends Controller
             ->with('success', 'Utente eliminato correttamente');
     }
 
-
-
     /*
     |--------------------------------------------------------------------------
-    | RESET PASSWORD
+    | RESET PASSWORD (SOLO ADMIN)
     |--------------------------------------------------------------------------
     */
 
@@ -110,7 +114,6 @@ class UserController extends Controller
     {
         return view('admin.users.reset-password', compact('user'));
     }
-
 
     public function resetPassword(Request $request, User $user)
     {
@@ -126,5 +129,4 @@ class UserController extends Controller
             ->route('admin.users.index')
             ->with('success', 'Password aggiornata correttamente');
     }
-
 }

@@ -21,6 +21,7 @@ class User extends Authenticatable
         'name',
         'password',
         'ruolo',
+        'matricola',
     ];
 
     /**
@@ -46,14 +47,51 @@ class User extends Authenticatable
         ];
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | CONTROLLO RUOLI E PERMESSI
+    |--------------------------------------------------------------------------
+    */
 
+    /**
+     * Verifica se l'utente è Amministratore (Potere assoluto)
+     */
     public function isAdmin()
     {
         return $this->ruolo === 'admin';
     }
 
+    /**
+     * Verifica se l'utente appartiene all'Ufficio (Visualizza e Inserisce)
+     */
+    public function isUfficio()
+    {
+        return $this->ruolo === 'ufficio';
+    }
+
+    /**
+     * Verifica se l'utente è un Operaio (Solo produzione e stampa)
+     */
     public function isOperaio()
     {
         return $this->ruolo === 'operaio';
+    }
+
+    /**
+     * Determina se l'utente può accedere alle sezioni gestionali (Admin e Ufficio)
+     * Utile per mostrare i link nella barra di navigazione.
+     */
+    public function canManage()
+    {
+        return in_array($this->ruolo, ['admin', 'ufficio']);
+    }
+
+    /**
+     * Determina se l'utente ha permessi di scrittura critica (Solo Admin)
+     * Utile per mostrare i tasti Modifica ed Elimina.
+     */
+    public function canFullControl()
+    {
+        return $this->ruolo === 'admin';
     }
 }

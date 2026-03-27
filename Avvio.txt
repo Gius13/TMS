@@ -1,0 +1,13 @@
+docker-compose up -d --build
+docker exec -it tms-app composer install --no-dev --optimize-autoloader
+docker exec -it tms-app npm install
+docker exec -it tms-app npm run build
+docker exec -it tms-app php artisan migrate --force
+docker exec -it tms-app php artisan config:cache
+docker exec -it tms-app php artisan route:cache
+docker exec -it tms-app php artisan view:cache
+
+
+Per creare utente:
+docker exec -it tms-app php artisan tinker
+App\Models\User::create(['name'=>'Amministratore', 'password'=>Hash::make('password123'), 'ruolo'=>'admin']);

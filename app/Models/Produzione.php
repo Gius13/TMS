@@ -16,6 +16,9 @@ class Produzione extends Model
         'user_id',
         'commessa_id',
         'tipo_id',
+        'destinazione',
+        'tipo_unita',
+        'pezzi_per_pedana',
     ];
 
     public function user()

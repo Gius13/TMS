@@ -7,9 +7,13 @@ use Illuminate\Http\Request;
 
 class TipoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tipi = Tipo::latest()->get();
+        $tipi = Tipo::orderBy('nome')->get();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json($tipi);
+        }
 
         return view('tipi.index', compact('tipi'));
     }
@@ -21,17 +25,9 @@ class TipoController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'nome' => 'required|string|max:255'
-        ]);
-
-        Tipo::create([
-            'nome' => $request->nome
-        ]);
-
-        return redirect()
-            ->route('tipi.index')
-            ->with('success','Tipo creato');
+        $request->validate(['nome' => 'required|string|max:255|unique:tipi,nome']);
+        Tipo::create(['nome' => $request->nome]);
+        return redirect()->route('tipi.index')->with('success', 'Tipo creato');
     }
 
     public function edit(Tipo $tipo)
@@ -41,25 +37,14 @@ class TipoController extends Controller
 
     public function update(Request $request, Tipo $tipo)
     {
-        $request->validate([
-            'nome' => 'required|string|max:255'
-        ]);
-
-        $tipo->update([
-            'nome' => $request->nome
-        ]);
-
-        return redirect()
-            ->route('tipi.index')
-            ->with('success','Tipo aggiornato');
+        $request->validate(['nome' => 'required|string|max:255|unique:tipi,nome,' . $tipo->id]);
+        $tipo->update(['nome' => $request->nome]);
+        return redirect()->route('tipi.index')->with('success', 'Tipo aggiornato');
     }
 
     public function destroy(Tipo $tipo)
     {
         $tipo->delete();
-
-        return redirect()
-            ->route('tipi.index')
-            ->with('success','Tipo eliminato');
+        return redirect()->route('tipi.index')->with('success', 'Tipo eliminato');
     }
 }

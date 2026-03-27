@@ -8,147 +8,97 @@ use Illuminate\Http\Request;
 
 class CommessaController extends Controller
 {
-
-    public function index(Request $request)
+    public function index()
     {
-        $stato = $request->get('stato', 'tutte');
-
-        $query = Commessa::with('tipi');
-
-        if ($stato === 'attiva') {
-            $query->where('stato', 'attiva');
-        }
-
-        if ($stato === 'completata') {
-            $query->where('stato', 'completata');
-        }
-
-        $commesse = $query->get();
-
-        return view('commesse.index', compact('commesse', 'stato'));
+        $commesse = Commessa::with('tipi')->orderBy('created_at', 'desc')->paginate(20);
+        return view('commesse.index', compact('commesse'));
     }
-
 
     public function create()
     {
-        $tipi = Tipo::all();
-
+        $tipi = Tipo::orderBy('nome')->get();
         return view('commesse.create', compact('tipi'));
     }
 
-
     public function store(Request $request)
     {
-
-        $validated = $request->validate([
-            'codice' => 'required|string|max:50|unique:commesse,codice',
-            'descrizione' => 'nullable|string|max:255',
-            'data_inizio' => 'required|date',
-            'data_fine_prevista' => 'required|date',
-            'tipi' => 'nullable|array',
-            'quantita_tipo' => 'nullable|array',
-            'nuovi_tipi' => 'nullable|array',
-            'quantita_nuovi_tipi' => 'nullable|array'
+        $request->validate([
+            'codice' => 'required|string|max:255|unique:commesse,codice',
+            'descrizione' => 'required|string|max:255', // <-- Corretto in descrizione
+            'quantita' => 'array',
+            'quantita.*' => 'nullable|integer|min:0'
         ]);
-
-
-        $quantitaTipi = $request->input('quantita_tipo', []);
-        $quantitaNuoviTipi = $request->input('quantita_nuovi_tipi', []);
-
-
-        $quantitaTotale = array_sum($quantitaTipi) + array_sum($quantitaNuoviTipi);
-
 
         $commessa = Commessa::create([
-            'codice' => $validated['codice'],
-            'descrizione' => $validated['descrizione'] ?? null,
-            'quantita_totale' => $quantitaTotale,
-            'stato' => 'attiva',
-            'data_inizio' => $validated['data_inizio'],
-            'data_fine_prevista' => $validated['data_fine_prevista'],
+            'codice' => $request->codice,
+            'descrizione' => $request->descrizione, // <-- Corretto in descrizione
+            'stato' => 'attiva'
         ]);
 
+        $syncData = [];
+        if ($request->has('quantita')) {
+            foreach ($request->quantita as $tipo_id => $qta) {
+                if (!is_null($qta) && $qta > 0) {
+                    $syncData[$tipo_id] = ['quantita' => $qta];
+                }
+            }
+        }
+        $commessa->tipi()->sync($syncData);
 
-        $tipiIds = $validated['tipi'] ?? [];
+        return redirect()->route('commesse.index')->with('success', 'Commessa creata con successo.');
+    }
 
+    public function edit(Commessa $commessa)
+    {
+        $tipi = Tipo::orderBy('nome')->get();
+        $commessa->load('tipi');
 
-        if (!empty($request->nuovi_tipi)) {
+        return view('commesse.edit', compact('commessa', 'tipi'));
+    }
 
-            foreach ($request->nuovi_tipi as $index => $nome) {
+    public function update(Request $request, Commessa $commessa)
+    {
+        $request->validate([
+            'codice' => 'required|string|max:255|unique:commesse,codice,' . $commessa->id,
+            'descrizione' => 'required|string|max:255', // <-- Corretto in descrizione
+            'quantita' => 'array',
+            'quantita.*' => 'nullable|integer|min:0'
+        ]);
 
-                $nome = trim($nome);
+        $commessa->update([
+            'codice' => $request->codice,
+            'descrizione' => $request->descrizione, // <-- Corretto in descrizione
+        ]);
 
-                if ($nome !== '') {
-
-                    $tipo = Tipo::firstOrCreate([
-                        'nome' => $nome
-                    ]);
-
-                    $tipiIds[] = $tipo->id;
-
-                    $quantitaTipi[$tipo->id] = $quantitaNuoviTipi[$index] ?? 0;
+        $syncData = [];
+        if ($request->has('quantita')) {
+            foreach ($request->quantita as $tipo_id => $qta) {
+                if (!is_null($qta) && $qta > 0) {
+                    $syncData[$tipo_id] = ['quantita' => $qta];
                 }
             }
         }
 
+        $commessa->tipi()->sync($syncData);
 
-        $tipiIds = Tipo::whereIn('id', $tipiIds)->pluck('id')->toArray();
-
-
-        $pivotData = [];
-
-        foreach ($tipiIds as $tipoId) {
-
-            $pivotData[$tipoId] = [
-                'quantita' => $quantitaTipi[$tipoId] ?? 0
-            ];
-        }
-
-
-        $commessa->tipi()->sync($pivotData);
-
-
-        return redirect()
-            ->route('commesse.index')
-            ->with('success', 'Commessa creata correttamente.');
+        return redirect()->route('commesse.index')->with('success', 'Commessa aggiornata con successo.');
     }
 
-
-    public function chiudi($id)
+    public function destroy(Commessa $commessa)
     {
-        $commessa = Commessa::findOrFail($id);
-
-        $commessa->stato = 'completata';
-        $commessa->save();
-
-        return redirect()
-            ->route('commesse.index')
-            ->with('success', 'Commessa chiusa correttamente.');
-    }
-
-
-    public function riapri($id)
-    {
-        $commessa = Commessa::findOrFail($id);
-
-        $commessa->stato = 'attiva';
-        $commessa->save();
-
-        return redirect()
-            ->route('commesse.index')
-            ->with('success', 'Commessa riaperta.');
-    }
-
-
-    public function destroy($id)
-    {
-        $commessa = Commessa::findOrFail($id);
-
         $commessa->delete();
-
-        return redirect()
-            ->route('commesse.index')
-            ->with('success', 'Commessa eliminata correttamente.');
+        return redirect()->route('commesse.index')->with('success', 'Commessa eliminata.');
     }
 
+    public function chiudi(Commessa $commessa)
+    {
+        $commessa->update(['stato' => 'completata']);
+        return redirect()->route('commesse.index')->with('success', 'Commessa chiusa manualmente.');
+    }
+
+    public function riapri(Commessa $commessa)
+    {
+        $commessa->update(['stato' => 'attiva']);
+        return redirect()->route('commesse.index')->with('success', 'Commessa riaperta.');
+    }
 }
